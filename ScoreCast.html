@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ScoreCast — Live Predictions</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b0f14; --card:#121722; --ink:#eaf2ff; --mute:#9fb3c8;
+  --accent:#00d084; --accent2:#3aa0ff; --border:#1e2735;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:'Poppins',system-ui,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{position:sticky;top:0;z-index:10;background:linear-gradient(135deg,rgba(0,208,132,.12),rgba(58,160,255,.12));backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--border);}
+.header-inner{display:flex;align-items:center;gap:.75rem;padding:.75rem 1rem;max-width:980px;margin:0 auto}
+.logo{display:flex;align-items:center;gap:.55rem}
+.logo svg{width:28px;height:28px}
+.brand{font-weight:700;letter-spacing:.3px}
+.tag{font-size:.8rem;color:var(--mute)}
+main{max-width:980px;margin:0 auto;padding:12px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px;margin:10px 0;box-shadow:0 8px 18px rgba(0,0,0,.25)}
+.controls{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+label{font-size:.9rem;color:var(--mute)}
+input,select,button{font-family:inherit}
+input[type=date],select,.txt{padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:#0a0e14;color:var(--ink);min-width:160px}
+.btn{padding:10px 14px;border-radius:10px;border:1px solid var(--border);background:linear-gradient(135deg,#0f6,#09f);color:#021014;font-weight:700;cursor:pointer}
+.btn.secondary{background:#0b0f14;color:var(--ink)}
+.note{font-size:.85rem;color:var(--mute)}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.75rem;margin-top:.5rem}
+.match{display:flex;gap:.75rem;align-items:center;padding:.6rem;border:1px solid var(--border);border-radius:12px;background:#0b111a;cursor:pointer;transition:transform .12s ease}
+.match:hover{transform:translateY(-1px)}
+.badge{font-size:.78rem;color:#b9c8e2;border:1px solid var(--border);border-radius:8px;padding:.15rem .4rem;background:#0b111a}
+.crest{width:34px;height:34px;border-radius:8px;background:#0e1420;display:grid;place-items:center;overflow:hidden}
+.crest img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+.teams{flex:1}
+.teams .lg{font-weight:700}
+.hidden{display:none}
+.kv{display:grid;grid-template-columns:1fr auto;gap:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.75rem}
+.prog{height:10px;background:#0d1522;border-radius:20px;overflow:hidden;border:1px solid var(--border)}
+.prog > i{display:block;height:100%;background:linear-gradient(90deg,#14f195,#3aa0ff)}
+.subtle{color:var(--mute);font-size:.86rem}
+hr{border:0;border-top:1px solid var(--border);margin:12px 0}
+footer{color:var(--mute);text-align:center;padding:16px 0}
+.select-small{min-width:110px}
+</style>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <!-- ScoreCast emblem (vector) -->
+      <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="g" x1="0" x2="1" y1="0" y2="1">
+            <stop offset="0" stop-color="#00d084"/><stop offset="1" stop-color="#3aa0ff"/>
+          </linearGradient>
+        </defs>
+        <circle cx="32" cy="32" r="30" fill="url(#g)" opacity=".25"/>
+        <circle cx="32" cy="32" r="18" fill="none" stroke="url(#g)" stroke-width="3"/>
+        <path d="M14 30c8 0 12-10 18-10s10 10 18 10" stroke="url(#g)" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M14 38c8 0 12-6 18-6s10 6 18 6" stroke="url(#g)" stroke-width="3" fill="none" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <div class="brand">ScoreCast</div>
+        <div class="tag">Live fixtures • Smart predictions</div>
+      </div>
+    </div>
+    <div style="flex:1"></div>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="controls">
+      <label>Provider
+        <select id="provider" class="select-small">
+          <option value="football-data">football-data.org</option>
+          <option value="api-football">API-FOOTBALL</option>
+        </select>
+      </label>
+      <label>API Key
+        <input id="apiKey" class="txt" placeholder="paste key">
+      </label>
+      <label>Date
+        <input id="date" type="date">
+      </label>
+      <label>Form window
+        <select id="formN" class="select-small">
+          <option value="3">3</option>
+          <option value="5" selected>5</option>
+          <option value="10">10</option>
+        </select>
+      </label>
+      <button id="loadBtn" class="btn">Load</button>
+      <button id="saveKeyBtn" class="btn secondary">Save Key</button>
+    </div>
+    <div class="note">Your key stays on this device (localStorage). Club logos show automatically when the provider returns them.</div>
+  </section>
+
+  <section id="fixtures" class="card">
+    <div class="kv" style="margin-bottom:8px"><div><b>Fixtures</b></div><div><span id="count" class="subtle"></span></div></div>
+    <div id="fixtureList" class="list">Pick a date and tap <b>Load</b>…</div>
+  </section>
+
+  <section id="prediction" class="card hidden">
+    <div class="kv" style="margin-bottom:8px">
+      <div><b id="matchTitle">Match</b></div>
+      <div><button id="backBtn" class="btn secondary">← Back</button></div>
+    </div>
+    <div class="subtle" id="metaLine"></div>
+    <hr/>
+    <div id="loadingRow" class="subtle hidden">Fetching recent form & standings…</div>
+    <div class="grid" id="outcomes"></div>
+  </section>
+</main>
+
+<footer class="subtle">ScoreCast — on‑device Poisson model with team‑strength and recent‑form adjustments.</footer>
+
+<script>
+const TOP_PRIOR = ["Premier League","La Liga","Serie A","Bundesliga","Ligue 1","Brasileirão","International"];
+const BASE_HOME = 1.55, BASE_AWAY = 1.05;
+const HOME_ADV = 0.15;
+
+const els = {
+  provider: document.getElementById('provider'),
+  apiKey: document.getElementById('apiKey'),
+  date: document.getElementById('date'),
+  formN: document.getElementById('formN'),
+  loadBtn: document.getElementById('loadBtn'),
+  saveKeyBtn: document.getElementById('saveKeyBtn'),
+  list: document.getElementById('fixtureList'),
+  fixturesCard: document.getElementById('fixtures'),
+  count: document.getElementById('count'),
+  prediction: document.getElementById('prediction'),
+  backBtn: document.getElementById('backBtn'),
+  matchTitle: document.getElementById('matchTitle'),
+  metaLine: document.getElementById('metaLine'),
+  loadingRow: document.getElementById('loadingRow'),
+  outcomes: document.getElementById('outcomes')
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  const today = new Date().toISOString().slice(0,10);
+  els.date.value = today;
+  els.provider.value = localStorage.getItem('sc:provider') || 'football-data';
+  els.apiKey.value = localStorage.getItem('sc:key') || '';
+});
+
+els.saveKeyBtn.onclick = () => {
+  localStorage.setItem('sc:provider', els.provider.value);
+  localStorage.setItem('sc:key', els.apiKey.value.trim());
+  alert('Saved on this device.');
+};
+els.loadBtn.onclick = loadFixtures;
+els.backBtn.onclick = () => { els.prediction.classList.add('hidden'); els.fixturesCard.classList.remove('hidden'); };
+
+/* --------- Load fixtures --------- */
+async function loadFixtures(){
+  els.prediction.classList.add('hidden');
+  els.fixturesCard.classList.remove('hidden');
+  els.list.innerHTML = '<div class="subtle">Loading…</div>';
+  els.count.textContent = '';
+  const dateISO = els.date.value;
+  const provider = els.provider.value;
+  const key = els.apiKey.value.trim();
+  try{
+    let games = [];
+    if(provider==='football-data'){
+      if(!key) throw new Error('Enter your football-data.org API key');
+      games = await fetchFootballData(dateISO, key);
+    }else{
+      if(!key) throw new Error('Enter your API-FOOTBALL key');
+      games = await fetchApiFootball(dateISO, key);
+    }
+    games.sort((a,b)=>{
+      const ai = TOP_PRIOR.includes(a.league) ? 0 : 1;
+      const bi = TOP_PRIOR.includes(b.league) ? 0 : 1;
+      return ai - bi || a.league.localeCompare(b.league) || a.home.localeCompare(b.home);
+    });
+    els.count.textContent = games.length ? games.length + ' matches' : '';
+    if(!games.length){ els.list.innerHTML = '<div class="subtle">No fixtures for that date.</div>'; return; }
+    els.list.innerHTML = '';
+    for(const g of games){
+      const row = document.createElement('div');
+      row.className = 'match';
+      const crestH = g.homeLogo ? `<img src="${g.homeLogo}" alt="">` : '<svg width="20" height="20"><circle cx="10" cy="10" r="9" fill="#213149"/></svg>';
+      const crestA = g.awayLogo ? `<img src="${g.awayLogo}" alt="">` : '<svg width="20" height="20"><circle cx="10" cy="10" r="9" fill="#213149"/></svg>';
+      row.innerHTML = `
+        <div class="crest">${crestH}</div>
+        <div class="teams">
+          <div class="lg">${escapeHtml(g.home)} <span class="subtle">vs</span> ${escapeHtml(g.away)}</div>
+          <div class="subtle">${escapeHtml(g.league)} • ${escapeHtml(g.date)}</div>
+        </div>
+        <div class="crest">${crestA}</div>`;
+      row.onclick = ()=> showPrediction(g);
+      els.list.appendChild(row);
+    }
+  }catch(err){
+    els.list.innerHTML = '<div class="subtle">Error: '+escapeHtml(err.message)+'</div>';
+  }
+}
+
+/* --------- Providers --------- */
+async function fetchFootballData(dateISO, key){
+  const res = await fetch(`https://api.football-data.org/v4/matches?dateFrom=${dateISO}&dateTo=${dateISO}`, { headers:{'X-Auth-Token':key}});
+  if(!res.ok) throw new Error(res.status+' '+res.statusText);
+  const j = await res.json();
+  return (j.matches||[]).map(m=>({
+    date:(m.utcDate||'').slice(0,10),
+    league:m.competition?.name||'Unknown',
+    leagueId:m.competition?.id, leagueCode:m.competition?.code,
+    season:m.season?.startDate ? new Date(m.season.startDate).getFullYear() : undefined,
+    home:m.homeTeam?.name||'Home', away:m.awayTeam?.name||'Away',
+    homeId:m.homeTeam?.id, awayId:m.awayTeam?.id,
+    homeLogo:null, awayLogo:null
+  }));
+}
+async function fetchApiFootball(dateISO, key){
+  const res = await fetch(`https://v3.football.api-sports.io/fixtures?date=${dateISO}`, { headers:{'x-apisports-key':key}});
+  if(!res.ok) throw new Error(res.status+' '+res.statusText);
+  const j = await res.json();
+  return (j.response||[]).map(r=>({
+    date:(r.fixture?.date||'').slice(0,10), league:r.league?.name||'Unknown',
+    leagueId:r.league?.id, season:r.league?.season,
+    home:r.teams?.home?.name||'Home', away:r.teams?.away?.name||'Away',
+    homeId:r.teams?.home?.id, awayId:r.teams?.away?.id,
+    homeLogo:r.teams?.home?.logo||null, awayLogo:r.teams?.away?.logo||null
+  }));
+}
+
+/* --------- Team context & prediction --------- */
+async function showPrediction(g){
+  els.fixturesCard.classList.add('hidden');
+  els.prediction.classList.remove('hidden');
+  els.matchTitle.textContent = `${g.home} vs ${g.away}`;
+  els.metaLine.textContent = `${g.league} • ${g.date}`;
+  els.outcomes.innerHTML = '';
+  els.loadingRow.classList.remove('hidden');
+
+  const provider = els.provider.value;
+  const key = els.apiKey.value.trim();
+  const N = parseInt(els.formN.value)||5;
+
+  const leagueCtx = {leagueId:g.leagueId, leagueCode:g.leagueCode, season:g.season};
+
+  const [homeCtx, awayCtx] = await Promise.all([
+    fetchTeamCtx(provider,key,leagueCtx,g.homeId,g.home,N),
+    fetchTeamCtx(provider,key,leagueCtx,g.awayId,g.away,N)
+  ]).catch(()=>[{form:{gf:1.3,ga:1.3,win:0.5},strength:1},{form:{gf:1.3,ga:1.3,win:0.5},strength:1}]);
+
+  let lambdaH = 1.55 * (homeCtx.form.gf/1.3) * (1.3/awayCtx.form.ga) * homeCtx.strength * (1 + 0.15);
+  let lambdaA = 1.05 * (awayCtx.form.gf/1.3) * (1.3/homeCtx.form.ga) * awayCtx.strength;
+
+  lambdaH = clamp(lambdaH,0.2,3.2); lambdaA = clamp(lambdaA,0.2,3.2);
+  const R = computeOutcomes(lambdaH, lambdaA);
+  renderOutcomes(R);
+  els.loadingRow.classList.add('hidden');
+}
+
+async function fetchTeamCtx(provider,key,leagueCtx,teamId,teamName,N){
+  let form = {gf:1.3, ga:1.3, win:0.5};
+  let strength = 1.0;
+
+  try{
+    if(provider==='api-football' && teamId && leagueCtx.leagueId && leagueCtx.season){
+      const [recent, standings] = await Promise.all([
+        fetch(`https://v3.football.api-sports.io/fixtures?team=${teamId}&last=${N}`, { headers:{'x-apisports-key':key}}).then(r=>r.ok?r.json():Promise.reject()),
+        fetch(`https://v3.football.api-sports.io/standings?league=${leagueCtx.leagueId}&season=${leagueCtx.season}`, { headers:{'x-apisports-key':key}}).then(r=>r.ok?r.json():Promise.reject())
+      ]);
+      const rec = recent.response||[];
+      const gf = rec.map(x=> Number(x.goals?.for?.total ?? x.goals?.for ?? (x.score?.fulltime?.home ?? 0))).filter(x=>!isNaN(x));
+      const ga = rec.map(x=> Number(x.goals?.against?.total ?? x.goals?.against ?? (x.score?.fulltime?.away ?? 0))).filter(x=>!isNaN(x));
+      const wins = rec.filter(x=> x.teams?.home?.id===teamId ? x.teams?.home?.winner : x.teams?.away?.winner).length;
+      form = { gf: avg(gf)||1.3, ga: avg(ga)||1.3, win: rec.length ? wins/rec.length : 0.5 };
+
+      const table = standings.response?.[0]?.league?.standings?.[0] || [];
+      const row = table.find(r=> r.team?.id===teamId);
+      const pos = row?.rank, teams = table.length||null;
+      const ppg = row?.points && row?.all?.played ? row.points/row.all.played : null;
+      strength = estimateStrength(pos, teams, ppg);
+      return {form,strength};
+    }
+
+    if(provider==='football-data' && teamId){
+      const dateTo = new Date(); const dateFrom = new Date(); dateFrom.setDate(dateTo.getDate()-120);
+      const url = `https://api.football-data.org/v4/teams/${teamId}/matches?dateFrom=${dateFrom.toISOString().slice(0,10)}&dateTo=${dateTo.toISOString().slice(0,10)}&status=FINISHED`;
+      const r = await fetch(url,{headers:{'X-Auth-Token':key}}); const j = r.ok? await r.json():{matches:[]};
+      const rec = (j.matches||[]).slice(-N);
+      const gf = rec.map(m=> m.homeTeam?.id===teamId ? Number(m.score?.fullTime?.home||0) : Number(m.score?.fullTime?.away||0));
+      const ga = rec.map(m=> m.homeTeam?.id===teamId ? Number(m.score?.fullTime?.away||0) : Number(m.score?.fullTime?.home||0));
+      const wins = rec.filter(m=>{
+        const hs = Number(m.score?.fullTime?.home||0), as = Number(m.score?.fullTime?.away||0);
+        return (m.homeTeam?.id===teamId) ? hs>as : as>hs;
+      }).length;
+      form = { gf: avg(gf)||1.3, ga: avg(ga)||1.3, win: rec.length? wins/rec.length : 0.5 };
+
+      let table=[];
+      if(leagueCtx.leagueId){
+        const s = await fetch(`https://api.football-data.org/v4/competitions/${leagueCtx.leagueId}/standings`, {headers:{'X-Auth-Token':key}});
+        if(s.ok){ const j2 = await s.json(); table = j2.standings?.[0]?.table||[]; }
+      }else if(leagueCtx.leagueCode){
+        const s = await fetch(`https://api.football-data.org/v4/competitions/${leagueCtx.leagueCode}/standings`, {headers:{'X-Auth-Token':key}});
+        if(s.ok){ const j2 = await s.json(); table = j2.standings?.[0]?.table||[]; }
+      }
+      const teams = table.length||null;
+      const row = table.find(r=> r.team?.id===teamId);
+      const pos = row?.position;
+      const ppg = row?.points && row?.playedGames ? row.points/row.playedGames : null;
+      strength = estimateStrength(pos, teams, ppg);
+      return {form,strength};
+    }
+  }catch(e){}
+  return {form,strength};
+}
+
+function estimateStrength(pos, teams, ppg){
+  let posFactor = 1.0;
+  if(pos && teams){ const rankScore = (teams - pos + 1)/teams; posFactor = 0.85 + 0.35*rankScore; }
+  let ppgFactor = 1.0;
+  if(ppg!=null){ ppgFactor = 0.9 + 0.2 * clamp(ppg/2, 0.5, 1.5); }
+  return clamp(posFactor*0.7 + ppgFactor*0.3, 0.85, 1.25);
+}
+
+/* --------- Outcome grid --------- */
+function computeOutcomes(lambdaH, lambdaA){
+  const MAX=6; const pScore=[]; let pH=0,pD=0,pA=0,sum=0;
+  for(let hs=0;hs<=MAX;hs++){
+    const ph=poisson(hs,lambdaH);
+    for(let as=0;as<=MAX;as++){
+      const pa=poisson(as,lambdaA);
+      const p=ph*pa; sum+=p; pScore.push({hs,as,p});
+      if(hs>as)pH+=p; else if(hs===as)pD+=p; else pA+=p;
+    }
+  }
+  pH/=sum; pD/=sum; pA/=sum;
+  const prob = x=> Math.round(x*1000)/10;
+  const over = L => 1 - sumArr(pScore.filter(s=>s.hs+s.as<=L).map(s=>s.p))/sum;
+  const under= L => 1 - over(L);
+  const btts = sumArr(pScore.filter(s=>s.hs>0 && s.as>0).map(s=>s.p))/sum;
+  const fts = {
+    home: sumArr(pScore.filter(s=>s.hs>0 && s.as===0).map(s=>s.p))/sum + pH*0.12,
+    away: sumArr(pScore.filter(s=>s.as>0 && s.hs===0).map(s=>s.p))/sum + pA*0.12,
+  };
+  const csH = sumArr(pScore.filter(s=>s.as===0).map(s=>s.p))/sum;
+  const csA = sumArr(pScore.filter(s=>s.hs===0).map(s=>s.p))/sum;
+  const ht = htOutcome(lambdaH/2, lambdaA/2);
+  const dnbH = pH/(1-pD), dnbA = pA/(1-pD);
+  const top3=[...pScore].sort((a,b)=>b.p-a.p).slice(0,3).map(s=>`${s.hs}-${s.as} (${prob(s.p)}%)`).join(', ');
+  return {
+    probs:{
+      'Full-time: Home': prob(pH), 'Full-time: Draw': prob(pD), 'Full-time: Away': prob(pA),
+      'Double Chance 1X': prob(pH+pD), 'Double Chance 12': prob(pH+pA), 'Double Chance X2': prob(pD+pA),
+      'BTTS: Yes': prob(btts), 'BTTS: No': prob(1-btts),
+      'Over 0.5': prob(over(.5)), 'Over 1.5': prob(over(1.5)), 'Over 2.5': prob(over(2.5)), 'Over 3.5': prob(over(3.5)),
+      'Under 2.5': prob(under(2.5)),
+      'First To Score (Home)': prob(fts.home), 'First To Score (Away)': prob(fts.away),
+      'Clean Sheet (Home)': prob(csH), 'Clean Sheet (Away)': prob(csA),
+      'Total Goals 0–1': prob(sumArr(pScore.filter(s=>s.hs+s.as<=1).map(s=>s.p))/sum),
+      'Total Goals 2–3': prob(sumArr(pScore.filter(s=>s.hs+s.as>=2 && s.hs+s.as<=3).map(s=>s.p))/sum),
+      'Total Goals 4+': prob(sumArr(pScore.filter(s=>s.hs+s.as>=4).map(s=>s.p))/sum),
+      'Half-time Home': prob(ht.home), 'Half-time Draw': prob(ht.draw), 'Half-time Away': prob(ht.away),
+      'Draw No Bet (Home)': prob(dnbH), 'Draw No Bet (Away)': prob(dnbA),
+      'Correct Score (Top 3)': top3
+    }
+  };
+}
+
+function renderOutcomes(R){
+  els.outcomes.innerHTML='';
+  for(const [k,v] of Object.entries(R.probs)){
+    if(typeof v==='string'){
+      const c=document.createElement('div'); c.className='card';
+      c.innerHTML=`<div class="kv"><div><b>${escapeHtml(k)}</b></div><div></div></div><div class="subtle">${escapeHtml(v)}</div>`;
+      els.outcomes.appendChild(c); continue;
+    }
+    const pct=Number(v);
+    const c=document.createElement('div'); c.className='card';
+    c.innerHTML=`<div class="kv"><div><b>${escapeHtml(k)}</b></div><div><b>${pct}%</b></div></div>
+      <div class="prog"><i style="width:${pct}%"></i></div>`;
+    els.outcomes.appendChild(c);
+  }
+}
+
+/* --------- Math helpers --------- */
+function poisson(k,l){ if(l<=0) return k===0?1:0; return Math.exp(-l)*Math.pow(l,k)/fact(k); }
+function fact(n){let r=1; for(let i=2;i<=n;i++) r*=i; return r;}
+function sumArr(a){return a.reduce((x,y)=>x+y,0)}
+function clamp(x,a,b){return Math.max(a,Math.min(b,x))}
+function avg(a){return a.length? sumArr(a)/a.length : 0}
+function htOutcome(lH,lA){
+  let h=0,d=0,a=0,sum=0;
+  for(let hs=0;hs<=4;hs++){const ph=poisson(hs,lH);
+    for(let as=0;as<=4;as++){const pa=poisson(as,lA); const p=ph*pa; sum+=p; if(hs>as)h+=p; else if(hs===as)d+=p; else a+=p;}
+  }
+  return {home:h/sum, draw:d/sum, away:a/sum};
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+</script>
+</body>
+</html>
